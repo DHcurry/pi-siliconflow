@@ -1,0 +1,41 @@
+{
+  "name": "pi-siliconflow",
+  "version": "1.0.0",
+  "description": "Pi extension: SiliconFlow (硅基流动) provider — /login siliconflow to store the API key (auth.json), plus a live model catalog (context, price, vision/reasoning) with INCLUDE/EXCLUDE filtering.",
+  "keywords": [
+    "pi-package",
+    "pi-extension",
+    "siliconflow",
+    "硅基流动",
+    "provider",
+    "openai-compatible"
+  ],
+  "license": "MIT",
+  "author": "DHcurry",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DHcurry/pi-siliconflow.git"
+  },
+  "homepage": "https://github.com/DHcurry/pi-siliconflow#readme",
+  "bugs": {
+    "url": "https://github.com/DHcurry/pi-siliconflow/issues"
+  },
+  "type": "module",
+  "files": [
+    "extensions/",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "pi": {
+    "extensions": [
+      "./extensions/siliconflow.ts"
+    ]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
