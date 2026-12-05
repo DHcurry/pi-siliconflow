@@ -8,9 +8,15 @@
  *   pi auth check --provider siliconflow   检查是否就绪
  *   export SILICONFLOW_API_KEY=sk-...      环境变量方式（已保存的 key 优先于环境变量）
  *
- * 模型目录：启动、打开 /model、/login 之后自动刷新。数据来自硅基流动官网目录接口
+ * 模型目录：打开 /model、/login 之后会自动刷新。数据来自硅基流动官网目录接口
  * （含上下文长度、¥ 价格、视觉/思考能力、工具调用），成功后缓存到 models-store.json
  * 供离线启动使用；官网目录不可用时退回官方 /v1/models?sub_type=chat（仅模型 id）。
+ *
+ * 目录更新：
+ *   - 每次 session_start（启动、新会话、/reload 等）后台强制刷新一次目录，
+ *     确保 /model 里永远是最新价格与上新；离线则自动回退缓存，不影响使用。
+ *   - /sf-models-refresh 手动强制刷新，完成后提醒结果。
+ *
  *
  * 目录瘦身（控制 /model 里 siliconflow 的条数，见下面 INCLUDE / EXCLUDE）：
  *   1. 自动去掉与免费版同款的 `Pro/` 变体（同 targetModelName）
@@ -281,4 +287,47 @@ export default function (pi: ExtensionAPI) {
       fetchModels: refreshCatalog,
     }),
   );
+
+  // 每次会话启动（startup / reload / new / resume / fork）后台强制刷新目录，
+  // 价格与上新变动及时反映到 /model；失败时保留缓存，不影响启动。
+  pi.on("session_start", (_event, ctx) => {
+    if (!ctx.modelRegistry.getProvider(PROVIDER_ID)) return;
+    void ctx.modelRegistry
+      .refresh({ force: true, providers: [PROVIDER_ID] })
+      .catch(() => {
+        // 网络问题等：保留 models-store.json 的缓存目录即可。
+      });
+  });
+
+  // 手动强制刷新。
+  pi.registerCommand("sf-models-refresh", {
+    description: "强制刷新硅基流动模型目录（价格/上新）",
+    handler: async (_args, ctx) => {
+      try {
+        const result = await ctx.modelRegistry.refresh({
+          force: true,
+          providers: [PROVIDER_ID],
+        });
+        const error = [...result.errors.entries()][0];
+        if (error) {
+          ctx.ui.notify(
+            `硅基流动目录刷新失败（保留缓存）：${error[1].message}`,
+            "error",
+          );
+        } else if (result.aborted) {
+          ctx.ui.notify("硅基流动目录刷新超时，保留缓存", "warning");
+        } else {
+          const count = ctx.modelRegistry.getModelsOfType("chat", PROVIDER_ID).length;
+          ctx.ui.notify(`硅基流动目录已刷新：${count} 个 chat 模型`, "info");
+        }
+      } catch (error_) {
+        ctx.ui.notify(
+          `硅基流动目录刷新失败（保留缓存）：${
+            error_ instanceof Error ? error_.message : String(error_)
+          }`,
+          "error",
+        );
+      }
+    },
+  });
 }
