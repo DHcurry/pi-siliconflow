@@ -59,7 +59,9 @@ const CNY_PER_USD = 7.2;
  * 留空（默认）表示完全信任目录标价。
  */
 const PRICE_OVERRIDES: Record<string, { input: number; output: number }> = {
-  // "zai-org/GLM-5.3-Flash": { input: 0.0, output: 0.0 }, // ← 待填：账户页实际单价
+  // zai-org/GLM-5.3-Flash：目录接口标 ¥0，但账户按量计费。
+  // 2026-12-05 反推：¥ 10.3876 / 36,192,536 tokens ≈ ¥0.287/M（账单实际扣费口径）。
+  "zai-org/GLM-5.3-Flash": { input: 0.287, output: 0.287 },
 };
 /** 官网缺 contextLen 时的保守兜底（宁可早压缩，也不要超长请求）。 */
 const DEFAULT_CONTEXT_WINDOW = 32_768;

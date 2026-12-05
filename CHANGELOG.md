@@ -18,3 +18,8 @@
 
 ### Added
 - `PRICE_OVERRIDES` map: pins verified real prices over the (unreliable) public catalog. GLM-5.3-Flash is billed in practice while the catalog shows ¥0 — override its price here once known.
+
+## [1.2.1] - 2026-12-05
+
+### Fixed
+- `GLM-5.3-Flash` was marked "free" (catalog ¥0) but is actually billed (~¥0.287/M blended, derived from real account billing). `PRICE_OVERRIDES` now pins its real price; status bar and `/models` show the real price.
