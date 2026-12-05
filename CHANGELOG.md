@@ -13,3 +13,8 @@
 - Website model catalog sync (context, price, vision/reasoning), offline cache + `/v1/models` fallback
 - `EXCLUDE`/`INCLUDE` allow/deny lists to control the number of models in `/model`
 - Conservative compat: no `store`/`reasoning_effort`, `max_tokens` field
+
+## [1.2.0] - 2026-12-05
+
+### Added
+- `PRICE_OVERRIDES` map: pins verified real prices over the (unreliable) public catalog. GLM-5.3-Flash is billed in practice while the catalog shows ¥0 — override its price here once known.

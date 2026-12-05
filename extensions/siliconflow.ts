@@ -28,6 +28,7 @@
  *
  * 说明：
  *   - 价格按 ¥/M tokens 抓取，按 CNY_PER_USD 折算成 pi 记账用的 $/M（近似值）。
+ *     目录标价不保证反映账户实际计费；已核实的价格可用文件里的 PRICE_OVERRIDES 钉死。
  *   - compat 保守设置：不发 store / reasoning_effort，max_tokens 用 max_tokens 字段，
  *     保证对所有 OpenAI 兼容后端都可接受；单个模型需要更大输出时用 models.json 的
  *     modelOverrides.maxTokens 覆盖。
@@ -50,6 +51,16 @@ const ENV_API_KEY = "SILICONFLOW_API_KEY";
 
 /** 官网目录价格单位是 ¥/M tokens；pi 的 cost 单位是 $/M tokens。 */
 const CNY_PER_USD = 7.2;
+
+/**
+ * 价格覆盖表（modelName → 真实单价 ¥/M tokens，input/output）。
+ * 官网目录接口对个别模型的标价不可靠：例 zai-org/GLM-5.3-Flash 目录标 ¥0，
+ * 但账户实际按量计费。在填真实价格后，这里生效的价会盖过目录标价。
+ * 留空（默认）表示完全信任目录标价。
+ */
+const PRICE_OVERRIDES: Record<string, { input: number; output: number }> = {
+  // "zai-org/GLM-5.3-Flash": { input: 0.0, output: 0.0 }, // ← 待填：账户页实际单价
+};
 /** 官网缺 contextLen 时的保守兜底（宁可早压缩，也不要超长请求）。 */
 const DEFAULT_CONTEXT_WINDOW = 32_768;
 /** 统一的最大输出 tokens；个别模型更小时可在 models.json 里覆盖。 */
@@ -142,14 +153,16 @@ function modelFields(id: string) {
 /** 官网目录条目 → chat model（元数据完整）。 */
 function modelFromEntry(entry: CatalogEntry, id: string): SiliconFlowModel {
   const tags = entry.tags ?? [];
+  const override = PRICE_OVERRIDES[id];
   return {
     ...modelFields(id),
     name: entry.DisplayName?.trim() || id,
     reasoning: looksReasoning(id, tags),
     input: looksVision(entry) ? ["text", "image"] : ["text"],
     cost: {
-      input: pricePerMillion(entry, "prompt"),
-      output: pricePerMillion(entry, "completion"),
+      // 覆盖表优先：没有填才用官网目录标价。
+      input: override ? override.input / CNY_PER_USD : pricePerMillion(entry, "prompt"),
+      output: override ? override.output / CNY_PER_USD : pricePerMillion(entry, "completion"),
       cacheRead: 0,
       cacheWrite: 0,
     },
